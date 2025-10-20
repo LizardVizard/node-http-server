@@ -4,7 +4,18 @@ import fs from "node:fs/promises";
 const hostname = "127.0.0.1";
 const port = 3000;
 
+const escapeHTML = (str) => {
+  if (str === null) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+};
+
 const errorPage = (reason) => {
+  const cleanReason = escapeHTML(reason);
   return `
     <!doctype html>
     <html>
@@ -14,7 +25,7 @@ const errorPage = (reason) => {
         </head>
         <body>
             <div class="content">
-                <h1>Something went wrong (${reason})</h1>
+                <h1>Something went wrong (${cleanReason})</h1>
             </div>
         </body>
     </html>
@@ -30,8 +41,6 @@ const routes = {
 };
 
 const server = http.createServer(async (req, res) => {
-  console.log(req.path, req.url, req.host);
-
   let statusCode = -1;
   let contentType = "type is not set";
   let filePath = "path is not set";
@@ -57,7 +66,7 @@ const server = http.createServer(async (req, res) => {
     // throw new Error("Error while reading files");
   } catch (error) {
     console.log("Page file read error: ", error);
-    page = errorPage("Page file read error");
+    page = errorPage("The page failed to load");
   }
 
   res.end(page);
